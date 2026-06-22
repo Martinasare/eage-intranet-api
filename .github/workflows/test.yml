@@ -1,0 +1,46 @@
+name: Test & Lint
+
+on:
+  pull_request:
+    branches: [develop, main, staging]
+  push:
+    branches: [develop, main, staging]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    
+    services:
+      postgres:
+        image: postgres:14
+        env:
+          POSTGRES_USER: eage
+          POSTGRES_PASSWORD: password
+          POSTGRES_DB: eage_intranet
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Lint
+        run: npm run lint
+      
+      - name: Run tests
+        run: npm run test:cov
+        env:
+          DATABASE_URL: postgresql://eage:password@localhost:5432/eage_intranet
